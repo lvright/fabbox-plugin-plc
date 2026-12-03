@@ -1,0 +1,380 @@
+{
+  "schema": "fabbox-plc/v1",
+  "name": "输送线分拣控制",
+  "description": "启动自锁、输送电机、光电计数与满料报警的离线仿真示例。",
+  "controller": {
+    "vendor": "mitsubishi",
+    "model": "FX5U-32MT/ES",
+    "family": "FX5"
+  },
+  "scanMs": 20,
+  "io": [
+    {
+      "address": "X0",
+      "name": "启动按钮",
+      "direction": "input",
+      "comment": "常开，点动"
+    },
+    {
+      "address": "X1",
+      "name": "停止按钮",
+      "direction": "input",
+      "comment": "常开，按下停止并清计数"
+    },
+    {
+      "address": "X2",
+      "name": "光电传感器",
+      "direction": "input",
+      "comment": "工件到位"
+    },
+    {
+      "address": "X3",
+      "name": "安全回路",
+      "direction": "input",
+      "comment": "常闭，1 = 正常"
+    },
+    {
+      "address": "Y0",
+      "name": "输送电机",
+      "direction": "output"
+    },
+    {
+      "address": "Y1",
+      "name": "满料报警灯",
+      "direction": "output"
+    },
+    {
+      "address": "Y2",
+      "name": "推料气缸",
+      "direction": "output"
+    }
+  ],
+  "tags": [
+    {
+      "address": "M0",
+      "name": "系统运行",
+      "type": "bool"
+    },
+    {
+      "address": "M1",
+      "name": "工件到位锁存",
+      "type": "bool"
+    },
+    {
+      "address": "T0",
+      "name": "输送确认延时",
+      "type": "timer",
+      "presetMs": 1000
+    },
+    {
+      "address": "C0",
+      "name": "工件计数",
+      "type": "counter",
+      "preset": 3
+    },
+    {
+      "address": "D0",
+      "name": "当前批次数",
+      "type": "word",
+      "initial": 0
+    }
+  ],
+  "rungs": [
+    {
+      "id": "R001",
+      "comment": "启动自锁与停止/安全回路",
+      "conditions": {
+        "type": "and",
+        "items": [
+          {
+            "type": "or",
+            "items": [
+              {
+                "type": "contact",
+                "device": "X0"
+              },
+              {
+                "type": "contact",
+                "device": "M0"
+              }
+            ]
+          },
+          {
+            "type": "contact",
+            "device": "X1",
+            "mode": "NC"
+          },
+          {
+            "type": "contact",
+            "device": "X3"
+          }
+        ]
+      },
+      "outputs": [
+        {
+          "type": "coil",
+          "device": "M0"
+        }
+      ]
+    },
+    {
+      "id": "R002",
+      "comment": "运行后驱动输送电机",
+      "conditions": {
+        "type": "contact",
+        "device": "M0"
+      },
+      "outputs": [
+        {
+          "type": "coil",
+          "device": "Y0"
+        }
+      ]
+    },
+    {
+      "id": "R003",
+      "comment": "光电到位后锁存",
+      "conditions": {
+        "type": "contact",
+        "device": "X2"
+      },
+      "outputs": [
+        {
+          "type": "set",
+          "device": "M1"
+        }
+      ]
+    },
+    {
+      "id": "R004",
+      "comment": "工件确认延时 1 s",
+      "conditions": {
+        "type": "contact",
+        "device": "M1"
+      },
+      "outputs": [
+        {
+          "type": "ton",
+          "device": "T0",
+          "presetMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "R005",
+      "comment": "每个确认节拍计数一次，停止时清零",
+      "conditions": {
+        "type": "contact",
+        "device": "T0"
+      },
+      "outputs": [
+        {
+          "type": "ctu",
+          "device": "C0",
+          "preset": 3,
+          "reset": {
+            "type": "contact",
+            "device": "X1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "R006",
+      "comment": "计数后释放到位锁存，等待下一个工件",
+      "conditions": {
+        "type": "contact",
+        "device": "T0"
+      },
+      "outputs": [
+        {
+          "type": "reset",
+          "device": "M1"
+        }
+      ]
+    },
+    {
+      "id": "R007",
+      "comment": "满 3 件点亮报警灯并推出",
+      "conditions": {
+        "type": "contact",
+        "device": "C0"
+      },
+      "outputs": [
+        {
+          "type": "coil",
+          "device": "Y1"
+        },
+        {
+          "type": "coil",
+          "device": "Y2"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "three-parts",
+      "name": "启动后连续检测 3 个工件",
+      "description": "启动、松开、三次光电脉冲；第 3 件后满料报警。",
+      "durationMs": 4800,
+      "events": [
+        {
+          "atMs": 100,
+          "device": "X3",
+          "value": true
+        },
+        {
+          "atMs": 200,
+          "device": "X0",
+          "value": true
+        },
+        {
+          "atMs": 400,
+          "device": "X0",
+          "value": false
+        },
+        {
+          "atMs": 600,
+          "device": "X2",
+          "value": true
+        },
+        {
+          "atMs": 700,
+          "device": "X2",
+          "value": false
+        },
+        {
+          "atMs": 1900,
+          "device": "X2",
+          "value": true
+        },
+        {
+          "atMs": 2000,
+          "device": "X2",
+          "value": false
+        },
+        {
+          "atMs": 3200,
+          "device": "X2",
+          "value": true
+        },
+        {
+          "atMs": 3300,
+          "device": "X2",
+          "value": false
+        }
+      ],
+      "expect": [
+        {
+          "atMs": 500,
+          "device": "Y0",
+          "value": true,
+          "comment": "启动后电机运行"
+        },
+        {
+          "atMs": 1800,
+          "device": "C0",
+          "op": ">=",
+          "value": 1,
+          "comment": "第一个工件计数"
+        },
+        {
+          "atMs": 3100,
+          "device": "C0",
+          "op": ">=",
+          "value": 2,
+          "comment": "第二个工件计数"
+        },
+        {
+          "atMs": 4700,
+          "device": "C0",
+          "op": "==",
+          "value": 3,
+          "comment": "第三个工件计数"
+        },
+        {
+          "atMs": 4700,
+          "device": "Y1",
+          "value": true,
+          "comment": "满料报警"
+        }
+      ]
+    },
+    {
+      "id": "stop-and-reset",
+      "name": "运行后停止并清计数",
+      "durationMs": 2300,
+      "events": [
+        {
+          "atMs": 100,
+          "device": "X3",
+          "value": true
+        },
+        {
+          "atMs": 200,
+          "device": "X0",
+          "value": true
+        },
+        {
+          "atMs": 350,
+          "device": "X0",
+          "value": false
+        },
+        {
+          "atMs": 500,
+          "device": "X2",
+          "value": true
+        },
+        {
+          "atMs": 600,
+          "device": "X2",
+          "value": false
+        },
+        {
+          "atMs": 1900,
+          "device": "X1",
+          "value": true
+        },
+        {
+          "atMs": 2000,
+          "device": "X1",
+          "value": false
+        }
+      ],
+      "expect": [
+        {
+          "atMs": 400,
+          "device": "Y0",
+          "value": true
+        },
+        {
+          "atMs": 1700,
+          "device": "C0",
+          "op": ">=",
+          "value": 1
+        },
+        {
+          "atMs": 2200,
+          "device": "Y0",
+          "value": false,
+          "comment": "停止后电机断电"
+        },
+        {
+          "atMs": 2200,
+          "device": "C0",
+          "op": "==",
+          "value": 0,
+          "comment": "停止后计数清零"
+        }
+      ]
+    }
+  ],
+  "assumptions": [
+    "安全回路 X3 为常闭信号，仿真中用 1 表示正常；真实安全功能必须由安全继电器或安全 PLC 实现。",
+    "光电传感器信号按上升沿锁存，未建模抖动与去抖时间。"
+  ],
+  "openQuestions": [
+    "满料后推料气缸的动作时间与复位条件未给出，示例中与报警灯同步保持。"
+  ]
+}

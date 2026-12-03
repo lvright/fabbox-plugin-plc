@@ -1,0 +1,30 @@
+{
+  "name": "fabbox-plc",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PLC 编程与离线仿真：对话澄清、梯形图项目、扫描级仿真、右侧预览工作台。",
+  "type": "commonjs",
+  "main": "host/index.js",
+  "files": [
+    "host/*.js",
+    "client/index.js",
+    "plugin.json",
+    "README.md"
+  ],
+  "keywords": [
+    "fabbox",
+    "plc",
+    "ladder",
+    "iec-61131",
+    "simulation",
+    "plc-programming"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build:client": "node scripts/build-client.mjs",
+    "verify": "node benchmark/verify/verify-plc.mjs"
+  }
+}

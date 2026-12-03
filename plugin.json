@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "id": "fabbox-plc",
+  "name": "PLC 编程",
+  "version": "0.1.0",
+  "description": "对话式 PLC 编程与离线仿真：需求澄清、梯形图项目、扫描级仿真、右侧工作台；生成 .plc 项目与 ST/IL/IO 文件。",
+  "author": "Fabbox",
+  "icon": "cpu",
+  "accent": "amber",
+  "category": "自动化",
+  "defaultEnabled": true,
+  "capabilities": [
+    "tools",
+    "client"
+  ],
+  "permissions": {
+    "filesystem": "write",
+    "network": false,
+    "shell": false,
+    "requiresApproval": false
+  },
+  "host": {
+    "entry": "./host/index.js"
+  },
+  "client": {
+    "entry": "./client/index.js"
+  },
+  "configFields": [
+    {
+      "key": "defaultScanMs",
+      "label": "默认扫描周期",
+      "description": "生成项目时的默认 scanMs（毫秒）；项目内显式传入时以参数为准。",
+      "type": "number",
+      "default": 20,
+      "min": 1,
+      "max": 1000,
+      "unit": "ms"
+    },
+    {
+      "key": "controllerVendor",
+      "label": "默认控制器厂商",
+      "description": "未指定控制器时使用，例如 mitsubishi / siemens / generic。",
+      "type": "text",
+      "default": "mitsubishi"
+    },
+    {
+      "key": "controllerModel",
+      "label": "默认控制器型号",
+      "description": "未指定型号时使用；只影响说明与导出注释，不绑定厂商下载格式。",
+      "type": "text",
+      "default": "FX5U-32MT/ES"
+    }
+  ],
+  "features": [
+    "clarification",
+    "ladder",
+    "scan-simulation",
+    "right-preview",
+    "st-export",
+    "il-export",
+    "io-csv"
+  ]
+}
